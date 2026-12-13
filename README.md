@@ -96,7 +96,7 @@ Need `Authorization: Bearer $WRITE_TOKEN`; they answer 503 while `WRITE_TOKEN` i
 
 ### iPhone library sync
 
-The iOS shortcut (`~/code/dta32-site-backend-IPHONE_SHORTCUT.md`) has its own token, `Authorization: Bearer $LIBRARY_SYNC_TOKEN`. `WRITE_TOKEN` is not accepted here, and this token is not accepted elsewhere.
+The iOS shortcut (`~/code/dta32-site-backend-IPHONE_SHORTCUT.md`) uses `Authorization: Bearer $LIBRARY_SYNC_TOKEN`. `WRITE_TOKEN` is not accepted here; this token is accepted only here and on the Android ListenBrainz routes below.
 
 | Endpoint | Body | Result |
 |---|---|---|
@@ -107,6 +107,19 @@ Rules (PLAN §7b):
 - A play is `covered` when another source already has that track within ±(duration + 2 min).
 - A play-count jump of more than 1 still yields one listen.
 - A late Mac scrobble supersedes the phone's copy.
+
+### Android (Pano Scrobbler, ListenBrainz-compatible)
+
+Apple Music on Android can't scrobble by itself, so the [Pano Scrobbler](https://github.com/kawaiiDango/pano-scrobbler) app reads what's playing and sends it here as a **custom ListenBrainz server**. In Pano, add a ListenBrainz-compatible account with API URL `https://api.dta32.my.id/v3/music/listenbrainz/` (keep the trailing slash) and `LIBRARY_SYNC_TOKEN` as the token (the same one the iPhone shortcut uses). Turn off Pano's own Last.fm account, because the forwarder already sends these plays to Last.fm.
+
+Pano appends `1/...` to that URL. These routes answer in ListenBrainz's shapes, not the `{data, message}` envelope. The token comes as `Authorization: Token <LIBRARY_SYNC_TOKEN>` (`Bearer` works too).
+
+| Endpoint | Body | Result |
+|---|---|---|
+| `GET /v3/music/listenbrainz/1/validate-token` | token in the header or `?token=` | `{"code":200,"message":"Token valid.","valid":true,"user_name":"dta32"}`; a wrong token is still 200 with `valid: false` |
+| `POST /v3/music/listenbrainz/1/submit-listens` | `{"listen_type":"single"\|"import"\|"playing_now","payload":[{"listened_at", "track_metadata":{artist_name, track_name, release_name?, additional_info:{duration_ms? or duration?, release_artist_name?}}}]}`; `import` takes up to 1000 | `{"status":"ok"}`; errors are `{"code", "error"}` |
+
+`playing_now` goes to the same now-playing as the Mac app. `single`/`import` are stored as `apple_music` listens and queued for Last.fm. Each listen gets a `client_id` derived from artist, title and `listened_at`, so a retried submission is a duplicate rather than a second play.
 
 ### Last.fm forwarding
 

@@ -2,9 +2,7 @@
 package middleware
 
 import (
-	"crypto/subtle"
 	"net/http"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -12,17 +10,28 @@ import (
 )
 
 // RequireToken checks a static bearer token. envName is only used in the 503 message.
-// Apple Music Presence uses WRITE_TOKEN; the iPhone shortcut has its own LIBRARY_SYNC_TOKEN, so
-// revoking the one stored in plain text on the phone never breaks the Mac app.
+// Apple Music Presence uses WRITE_TOKEN; the phones (iPhone shortcut, Android Pano Scrobbler)
+// share LIBRARY_SYNC_TOKEN, so revoking the one stored on a phone never breaks the Mac app.
 func RequireToken(token, envName string) gin.HandlerFunc {
+	return requireToken(token, envName, helper.Error)
+}
+
+// RequireListenBrainzToken is RequireToken for the ListenBrainz routes: it accepts
+// "Authorization: Token <token>" and answers errors in ListenBrainz's {code, error} shape.
+func RequireListenBrainzToken(token, envName string) gin.HandlerFunc {
+	return requireToken(token, envName, func(c *gin.Context, code int, msg string) {
+		c.AbortWithStatusJSON(code, gin.H{"code": code, "error": msg})
+	})
+}
+
+func requireToken(token, envName string, fail func(*gin.Context, int, string)) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if token == "" {
-			helper.Error(c, http.StatusServiceUnavailable, "writes disabled: "+envName+" not set")
+			fail(c, http.StatusServiceUnavailable, "writes disabled: "+envName+" not set")
 			return
 		}
-		got := strings.TrimPrefix(c.GetHeader("Authorization"), "Bearer ")
-		if subtle.ConstantTimeCompare([]byte(got), []byte(token)) != 1 {
-			helper.Error(c, http.StatusUnauthorized, "invalid token")
+		if !helper.TokenMatches(c.GetHeader("Authorization"), token) {
+			fail(c, http.StatusUnauthorized, "invalid token")
 			return
 		}
 		c.Next()

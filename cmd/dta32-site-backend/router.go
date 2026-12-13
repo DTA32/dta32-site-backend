@@ -36,7 +36,7 @@ type Handlers struct {
 // RouterConfig is what the router needs besides the handlers.
 type RouterConfig struct {
 	WriteToken     string   // Apple Music Presence
-	SyncToken      string   // iPhone library sync (LIBRARY_SYNC_TOKEN)
+	SyncToken      string   // phones: iPhone library sync and Android ListenBrainz (LIBRARY_SYNC_TOKEN)
 	MessageOrigins []string // browser origins allowed to POST /v3/messages; empty = defaults
 }
 
@@ -66,6 +66,12 @@ func Router(h Handlers, cfg RouterConfig) *gin.Engine {
 
 	music.POST("/library-sync", middleware.RequireToken(cfg.SyncToken, "LIBRARY_SYNC_TOKEN"), h.Music.LibrarySync)
 
+	// ListenBrainz-compatible subset for Pano Scrobbler on Android (LIBRARY_SYNC_TOKEN). Pano's API URL is
+	// https://api.dta32.my.id/v3/music/listenbrainz/ and it appends 1/...; answers use ListenBrainz's shapes.
+	lb := music.Group("/listenbrainz/1")
+	lb.GET("/validate-token", h.Music.ListenBrainzValidateToken)
+	lb.POST("/submit-listens", middleware.RequireListenBrainzToken(cfg.SyncToken, "LIBRARY_SYNC_TOKEN"), h.Music.ListenBrainzSubmit)
+
 	// Blog, contacts, quotes and messages: migrated from dta32-site's /api/v2
 	v3.GET("/blog", h.Blog.List)
 	v3.GET("/blog/categories", h.Blog.Categories)
@@ -77,10 +83,10 @@ func Router(h Handlers, cfg RouterConfig) *gin.Engine {
 	return r
 }
 
-func newHandlers(db *pgxpool.Pool, music *service.MusicService, forwarder *service.Forwarder, limiter *helper.RateLimiter) Handlers {
+func newHandlers(db *pgxpool.Pool, music *service.MusicService, forwarder *service.Forwarder, limiter *helper.RateLimiter, syncToken string) Handlers {
 	return Handlers{
 		Health:  handler.NewHealthHandler(service.NewHealthService(db, repository.NewMusicOutboxRepository(db), forwarder)),
-		Music:   handler.NewMusicHandler(music),
+		Music:   handler.NewMusicHandler(music, syncToken),
 		Blog:    handler.NewBlogHandler(service.NewBlogService(repository.NewBlogRepository(db))),
 		Contact: handler.NewContactHandler(service.NewContactService(repository.NewContactRepository(db))),
 		Quote:   handler.NewQuoteHandler(service.NewQuoteService(repository.NewQuoteRepository(db))),
@@ -126,7 +132,7 @@ func runServe(ctx context.Context) error {
 	go limiter.Sweep(ctx, 10*time.Minute)
 
 	music := service.NewMusicService(repository.NewMusicRepository(db), enricher, forwarder, cfg.Location)
-	router := Router(newHandlers(db, music, forwarder, limiter), RouterConfig{
+	router := Router(newHandlers(db, music, forwarder, limiter, cfg.SyncToken), RouterConfig{
 		WriteToken: cfg.WriteToken, SyncToken: cfg.SyncToken, MessageOrigins: cfg.MessageOrigins,
 	})
 

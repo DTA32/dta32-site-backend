@@ -72,7 +72,12 @@ func (it LibraryItem) PlayedAt() time.Time {
 // ClientID is a deterministic UUID-shaped id for (song, last played), so a replayed snapshot
 // can never insert the same play twice even if the state table were lost.
 func (it LibraryItem) ClientID() string {
-	sum := sha256.Sum256([]byte("ios_library|" + it.Key() + "|" + it.LastPlayed.UTC().Format(time.RFC3339)))
+	return seededUUID("ios_library|" + it.Key() + "|" + it.LastPlayed.UTC().Format(time.RFC3339))
+}
+
+// seededUUID is a UUID-shaped hash of seed, for sources whose plays carry no id of their own.
+func seededUUID(seed string) string {
+	sum := sha256.Sum256([]byte(seed))
 	b := sum[:16]
 	b[6] = (b[6] & 0x0f) | 0x50 // version 5-style
 	b[8] = (b[8] & 0x3f) | 0x80 // RFC 4122 variant

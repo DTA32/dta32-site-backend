@@ -2,6 +2,8 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -11,11 +13,20 @@ import (
 	"github.com/dta32/dta32-site-backend/service"
 )
 
-// MusicHandler serves /v3/music: public reads, Apple Music Presence's writes (WRITE_TOKEN) and
-// the iPhone library sync (LIBRARY_SYNC_TOKEN). Tokens are checked by the router's middleware.
-type MusicHandler struct{ svc *service.MusicService }
+// MusicHandler serves /v3/music: public reads, Apple Music Presence's writes (WRITE_TOKEN), the
+// iPhone library sync and Android's ListenBrainz-compatible routes (LIBRARY_SYNC_TOKEN). Tokens
+// are checked by the router's middleware, except ListenBrainzValidateToken, which checks syncToken.
+type MusicHandler struct {
+	svc       *service.MusicService
+	syncToken string
+}
 
-func NewMusicHandler(svc *service.MusicService) *MusicHandler { return &MusicHandler{svc: svc} }
+func NewMusicHandler(svc *service.MusicService, syncToken string) *MusicHandler {
+	return &MusicHandler{svc: svc, syncToken: syncToken}
+}
+
+// ListenBrainzUser is the user name reported to ListenBrainz clients.
+const ListenBrainzUser = "dta32"
 
 // NowPlaying is GET /v3/music/now-playing.
 func (h *MusicHandler) NowPlaying(c *gin.Context) {
@@ -136,4 +147,49 @@ func (h *MusicHandler) LibrarySync(c *gin.Context) {
 		return
 	}
 	helper.Respond(c, http.StatusOK, res)
+}
+
+// ListenBrainzValidateToken is GET /v3/music/listenbrainz/1/validate-token. The token comes in the Authorization header or as
+// ?token=. Like ListenBrainz, an invalid token is a 200 with valid: false.
+// The /listenbrainz/1 routes answer in ListenBrainz's shapes, not the {data, message} envelope,
+// because Pano Scrobbler (Android) parses them.
+func (h *MusicHandler) ListenBrainzValidateToken(c *gin.Context) {
+	auth := c.GetHeader("Authorization")
+	if q := c.Query("token"); auth == "" && q != "" {
+		auth = "Token " + q
+	}
+	if auth == "" {
+		lbError(c, http.StatusBadRequest, "You need to provide an Authorization token.")
+		return
+	}
+	if !helper.TokenMatches(auth, h.syncToken) {
+		c.JSON(http.StatusOK, gin.H{"code": 200, "message": "Token invalid.", "valid": false})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": 200, "message": "Token valid.", "valid": true, "user_name": ListenBrainzUser})
+}
+
+// ListenBrainzSubmit is POST /v3/music/listenbrainz/1/submit-listens (token checked by the router's middleware).
+func (h *MusicHandler) ListenBrainzSubmit(c *gin.Context) {
+	var sub model.ListenSubmission
+	if err := c.ShouldBindJSON(&sub); err != nil {
+		lbError(c, http.StatusBadRequest, "invalid JSON: "+err.Error())
+		return
+	}
+	if err := h.svc.SubmitListens(c, sub); err != nil {
+		var input *service.InputError
+		if errors.As(err, &input) {
+			slog.Info("listenbrainz: rejected submission", "type", sub.ListenType, "err", input.Msg)
+			lbError(c, http.StatusBadRequest, input.Msg)
+			return
+		}
+		slog.Error("request failed", "path", c.Request.URL.Path, "err", err)
+		lbError(c, http.StatusInternalServerError, "internal error")
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"status": "ok"})
+}
+
+func lbError(c *gin.Context, code int, msg string) {
+	c.AbortWithStatusJSON(code, gin.H{"code": code, "error": msg})
 }
