@@ -1,0 +1,6 @@
+.env
+/dta32-site-backend
+/bin/
+*.dump
+/mongo-export/
+.idea/
