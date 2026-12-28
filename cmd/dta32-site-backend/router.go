@@ -13,7 +13,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/dta32/dta32-site-backend/client"
 	"github.com/dta32/dta32-site-backend/config"
 	"github.com/dta32/dta32-site-backend/handler"
 	"github.com/dta32/dta32-site-backend/helper"
@@ -26,7 +25,6 @@ import (
 // Handlers is everything the router serves, one handler per domain.
 type Handlers struct {
 	Health  *handler.HealthHandler
-	Music   *handler.MusicHandler
 	Blog    *handler.BlogHandler
 	Contact *handler.ContactHandler
 	Quote   *handler.QuoteHandler
@@ -35,12 +33,11 @@ type Handlers struct {
 
 // RouterConfig is what the router needs besides the handlers.
 type RouterConfig struct {
-	WriteToken     string   // Apple Music Presence
-	SyncToken      string   // phones: iPhone library sync and Android ListenBrainz (LIBRARY_SYNC_TOKEN)
 	MessageOrigins []string // browser origins allowed to POST /v3/messages; empty = defaults
 }
 
-// Router maps every route: router → handler → service → repository, per domain.
+// Router maps every route: router → handler → service → repository, per domain. Music lives in
+// dta32-site-backend-music; Envoy sends /music and /v3/music there, so they never reach this app.
 func Router(h Handlers, cfg RouterConfig) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
@@ -49,28 +46,6 @@ func Router(h Handlers, cfg RouterConfig) *gin.Engine {
 
 	r.GET("/healthz", h.Health.Health)
 	v3 := r.Group("/v3")
-
-	// Music
-	music := v3.Group("/music")
-	music.GET("/now-playing", h.Music.NowPlaying)
-	music.GET("/recent", h.Music.Recent)
-	music.GET("/top/:kind", h.Music.Top)
-	music.GET("/stats/overview", h.Music.Overview)
-	music.GET("/stats/rewind", h.Music.Rewind)
-
-	write := music.Group("", middleware.RequireToken(cfg.WriteToken, "WRITE_TOKEN"))
-	write.POST("/scrobbles", h.Music.PostScrobbles)
-	write.POST("/now-playing", h.Music.PostNowPlaying)
-	write.DELETE("/now-playing", h.Music.DeleteNowPlaying)
-	write.GET("/token-check", h.Music.TokenCheck)
-
-	music.POST("/library-sync", middleware.RequireToken(cfg.SyncToken, "LIBRARY_SYNC_TOKEN"), h.Music.LibrarySync)
-
-	// ListenBrainz-compatible subset for Pano Scrobbler on Android (LIBRARY_SYNC_TOKEN). Pano's API URL is
-	// https://api.dta32.my.id/v3/music/listenbrainz/ and it appends 1/...; answers use ListenBrainz's shapes.
-	lb := music.Group("/listenbrainz/1")
-	lb.GET("/validate-token", h.Music.ListenBrainzValidateToken)
-	lb.POST("/submit-listens", middleware.RequireListenBrainzToken(cfg.SyncToken, "LIBRARY_SYNC_TOKEN"), h.Music.ListenBrainzSubmit)
 
 	// Blog, contacts, quotes and messages: migrated from dta32-site's /api/v2
 	v3.GET("/blog", h.Blog.List)
@@ -83,10 +58,9 @@ func Router(h Handlers, cfg RouterConfig) *gin.Engine {
 	return r
 }
 
-func newHandlers(db *pgxpool.Pool, music *service.MusicService, forwarder *service.Forwarder, limiter *helper.RateLimiter, syncToken string) Handlers {
+func newHandlers(db *pgxpool.Pool, limiter *helper.RateLimiter) Handlers {
 	return Handlers{
-		Health:  handler.NewHealthHandler(service.NewHealthService(db, repository.NewMusicOutboxRepository(db), forwarder)),
-		Music:   handler.NewMusicHandler(music, syncToken),
+		Health:  handler.NewHealthHandler(service.NewHealthService(db)),
 		Blog:    handler.NewBlogHandler(service.NewBlogService(repository.NewBlogRepository(db))),
 		Contact: handler.NewContactHandler(service.NewContactService(repository.NewContactRepository(db))),
 		Quote:   handler.NewQuoteHandler(service.NewQuoteService(repository.NewQuoteRepository(db))),
@@ -94,8 +68,9 @@ func newHandlers(db *pgxpool.Pool, music *service.MusicService, forwarder *servi
 	}
 }
 
-// runServe starts the HTTP API plus its background workers: the iTunes enricher, the Last.fm
-// forwarder and the message rate limiter's sweep. Migrations are applied first.
+// runServe starts the HTTP API and the message rate limiter's sweep. Migrations are applied first.
+// It holds no state worth keeping between replicas except the in-memory rate limit, so it can roll
+// out with RollingUpdate.
 func runServe(ctx context.Context) error {
 	cfg, err := config.Load()
 	if err != nil {
@@ -115,26 +90,10 @@ func runServe(ctx context.Context) error {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	enricher := service.NewEnricher(repository.NewMusicEnrichRepository(db), client.NewITunes())
-	go func() {
-		n, _ := enricher.Run(ctx, 0)
-		slog.Info("enricher stopped", "lookups", n)
-	}()
-
-	lastFM := client.NewLastFM(cfg.LastFMAPIKey, cfg.LastFMAPISecret, cfg.LastFMSessionKey)
-	forwarder := service.NewForwarder(repository.NewMusicOutboxRepository(db), lastFM)
-	go forwarder.Run(ctx)
-	if cfg.WriteToken == "" {
-		slog.Warn("WRITE_TOKEN not set: write endpoints answer 503")
-	}
-
 	limiter := helper.NewRateLimiter(3, time.Hour)
 	go limiter.Sweep(ctx, 10*time.Minute)
 
-	music := service.NewMusicService(repository.NewMusicRepository(db), enricher, forwarder, cfg.Location)
-	router := Router(newHandlers(db, music, forwarder, limiter, cfg.SyncToken), RouterConfig{
-		WriteToken: cfg.WriteToken, SyncToken: cfg.SyncToken, MessageOrigins: cfg.MessageOrigins,
-	})
+	router := Router(newHandlers(db, limiter), RouterConfig{MessageOrigins: cfg.MessageOrigins})
 
 	srv := &http.Server{Addr: ":" + cfg.AppPort, Handler: router, ReadHeaderTimeout: 10 * time.Second}
 	go func() {
@@ -143,7 +102,7 @@ func runServe(ctx context.Context) error {
 		defer cancel()
 		_ = srv.Shutdown(shutdown)
 	}()
-	slog.Info("listening", "addr", srv.Addr, "tz", cfg.Location.String())
+	slog.Info("listening", "addr", srv.Addr)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
