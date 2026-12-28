@@ -37,7 +37,7 @@ type RouterConfig struct {
 }
 
 // Router maps every route: router → handler → service → repository, per domain. Music lives in
-// dta32-site-backend-music; Envoy sends /music and /v3/music there, so they never reach this app.
+// dta32-site-backend-music; Envoy sends /music there. The old /v3/music paths 404 here.
 func Router(h Handlers, cfg RouterConfig) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()

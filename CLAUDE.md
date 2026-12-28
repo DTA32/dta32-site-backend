@@ -2,7 +2,7 @@
 
 The API for dta32.my.id and mraditya.my.id at `api.dta32.my.id`, every route under `/v3`, split by domain: blog, contacts, quotes, messages (plus `/healthz`). They came from dta32-site's Next.js `/api/v2` + Mongo Atlas.
 
-**Music is not here any more.** This repo began as music-diary and served `/v3/music` until it was split into `~/code/dta32-site-backend-music` (Envoy routes `/music` and `/v3/music` there). Don't add music code back: this app now runs with `RollingUpdate` and may have 2 pods during a rollout, which the music forwarder and in-memory now playing can't tolerate. Any new domain that needs a background worker or a single writer should get the same treatment.
+**Music is not here any more.** This repo began as music-diary and served `/v3/music` until it was split into `~/code/dta32-site-backend-music` (Envoy routes `/music` there; `/v3/music` is gone and 404s here). Don't add music code back: this app now runs with `RollingUpdate` and may have 2 pods during a rollout, which the music forwarder and in-memory now playing can't tolerate. Any new domain that needs a background worker or a single writer should get the same treatment.
 
 Read `~/code/dta32-site-backend-PLAN.md` first (kept outside the repo). Its decision table (D1–D27) is locked; §12 covers the move from dta32-site. Deployment: `~/code/dta32-site-backend-DEPLOY.md`. README.md is the human doc.
 

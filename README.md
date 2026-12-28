@@ -12,7 +12,7 @@ The API behind https://dta32.my.id and https://mraditya.my.id, served at `https:
 
 Blog, contacts, quotes and messages moved here from dta32-site's Next.js `/api/v2` routes and Mongo Atlas.
 
-**Music lives in [dta32-site-backend-music](https://github.com/DTA32/dta32-site-backend-music).** This repo started as the "music-diary" scrobble service and served it under `/v3/music` until the split. Envoy now sends `api.dta32.my.id/music/*` (and the old `/v3/music/*`) to that service, so this one can roll out with no downtime.
+**Music lives in [dta32-site-backend-music](https://github.com/DTA32/dta32-site-backend-music).** This repo started as the "music-diary" scrobble service and served it under `/v3/music` until the split. Envoy now sends `api.dta32.my.id/music/*` to that service, so this one can roll out with no downtime. The old `/v3/music/*` paths answer 404 here.
 
 Docs kept outside the repo, in `~/code`:
 - `dta32-site-backend-PLAN.md`: design, decisions (D1–D27) and rollout (music parts now apply to dta32-site-backend-music).
