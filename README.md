@@ -127,6 +127,8 @@ Books and vinyls that disappear from their platform are soft-deleted: `removed_a
 
 Covers and posters are copied to the `dta32` R2 bucket under `covers/` and served from `static.dta32.my.id`. If a copy fails, the row is saved without it and the next sync tries again. Images inside posts still load from Medium and DEV.
 
+A quote tweet gets the quoted text on a new line, like old hand-written retweets: `can confirm`, then `RT @someone: …`. Imported archive tweets keep a link to the quoted tweet instead, because the archive doesn't have its text.
+
 **X cookies:** log in to x.com with the spare account, then copy `auth_token` and `ct0` from the browser's dev tools (Application → Cookies). Logging that session out ends them; `sync` then fails for `twitter`.
 
 ### Imports

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	twitterscraper "github.com/imperatrona/twitter-scraper"
 )
 
 func fixture(t *testing.T, name string) []byte {
@@ -127,6 +129,28 @@ func TestTweetArticle(t *testing.T) {
 	}
 	if _, ok := TweetArticle("u", "2", "https://pbs.twimg.com/media/x.jpg", time.Now()); ok {
 		t.Error("kept a tweet with no words")
+	}
+}
+
+func TestWithQuote(t *testing.T) {
+	quote := func(text string, q *twitterscraper.Tweet) string {
+		return withQuote(&twitterscraper.Tweet{Text: text, QuotedStatus: q})
+	}
+	q := &twitterscraper.Tweet{ID: "9", Username: "someone", Text: "a &amp; b\nline two https://pbs.twimg.com/media/x.jpg"}
+	for _, c := range []struct{ name, got, want string }{
+		{"no quote", quote("hi", nil), "hi"},
+		{"quote", quote("can confirm", q), "can confirm\nRT @someone: a &amp; b\nline two"},
+		{"link to the quoted tweet dropped", quote("can confirm https://twitter.com/someone/status/9", q), "can confirm\nRT @someone: a &amp; b\nline two"},
+		{"other links kept", quote("see https://x.com/a/status/99", q), "see https://x.com/a/status/99\nRT @someone: a &amp; b\nline two"},
+		{"quoted media only", quote("wow", &twitterscraper.Tweet{ID: "9", Username: "someone", Text: "https://pbs.twimg.com/media/x.jpg"}), "wow\nRT @someone: https://x.com/someone/status/9"},
+		{"quoted tweet gone", quote("wow", &twitterscraper.Tweet{}), "wow"},
+	} {
+		if c.got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, c.got, c.want)
+		}
+	}
+	if a, _ := TweetArticle("u", "1", quote("can confirm", q), time.Now()); a.Content != "can confirm\nRT @someone: a & b\nline two" {
+		t.Errorf("article: %q", a.Content)
 	}
 }
 

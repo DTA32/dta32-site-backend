@@ -44,7 +44,7 @@ func Tweets(ctx context.Context, user, authToken, csrf string, n int) ([]model.S
 			if t.IsReply || t.IsRetweet || !strings.EqualFold(t.Username, user) {
 				continue
 			}
-			if a, ok := TweetArticle(user, t.ID, t.Text, t.TimeParsed); ok {
+			if a, ok := TweetArticle(user, t.ID, withQuote(t), t.TimeParsed); ok {
 				found[t.ID] = a
 			}
 		}
@@ -75,6 +75,28 @@ func twitterErr(err error) error {
 
 // attachedMedia is the link X appends to a tweet's text for its photo or video.
 var attachedMedia = regexp.MustCompile(`https?://(?:(?:x|twitter)\.com/\w+/status/\d+/(?:photo|video)/\d+|pbs\.twimg\.com/\S+|video\.twimg\.com/\S+)`)
+
+// withQuote is a tweet's text, with a quoted tweet added below it the way old Twitter wrote
+// retweets by hand:
+//
+//	can confirm
+//	RT @someone: the quoted text
+//
+// A quoted tweet that is deleted or private comes without an author; the text then stays as it is.
+func withQuote(t *twitterscraper.Tweet) string {
+	q := t.QuotedStatus
+	if q == nil || q.Username == "" || q.ID == "" {
+		return t.Text
+	}
+	// Some quotes also carry a link to the quoted tweet, which would repeat it.
+	link := regexp.MustCompile(`https?://(?:x|twitter)\.com/\w+/status/` + regexp.QuoteMeta(q.ID) + `(?:[/?]\S*|\b)`)
+	own := strings.TrimSpace(attachedMedia.ReplaceAllString(link.ReplaceAllString(t.Text, ""), ""))
+	quoted := strings.TrimSpace(attachedMedia.ReplaceAllString(q.Text, ""))
+	if quoted == "" { // only media
+		quoted = "https://x.com/" + q.Username + "/status/" + q.ID
+	}
+	return strings.TrimSpace(own + "\nRT @" + q.Username + ": " + quoted)
+}
 
 // TweetArticle makes a blog row from a tweet whose links are already expanded. It reports false
 // for a tweet with no words, only media.

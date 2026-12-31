@@ -134,11 +134,25 @@ func (s *SyncService) syncArticles(ctx context.Context, source string, fetch fun
 	if err := checkEmpty(len(articles), len(stored)); err != nil {
 		return 0, err
 	}
-	return len(articles), s.SaveArticles(ctx, articles, stored)
+	return len(articles), s.saveArticles(ctx, articles, stored)
 }
 
-// SaveArticles stores articles oldest first, so that ids break ties between posts of one day.
-func (s *SyncService) SaveArticles(ctx context.Context, articles []model.SyncedArticle, stored map[string]repository.StoredImage) error {
+// ImportTweets stores tweets from an X archive and returns how many were new. Ones the sync already
+// has are left alone: its version has the text of quoted tweets, which the archive lacks.
+func (s *SyncService) ImportTweets(ctx context.Context, tweets []model.SyncedArticle) (int, error) {
+	stored, err := s.blog.Images(ctx, model.SourceTwitter)
+	if err != nil {
+		return 0, err
+	}
+	tweets = slices.DeleteFunc(tweets, func(t model.SyncedArticle) bool {
+		_, has := stored[t.ExternalID]
+		return has
+	})
+	return len(tweets), s.saveArticles(ctx, tweets, nil)
+}
+
+// saveArticles stores articles oldest first, so that ids break ties between posts of one day.
+func (s *SyncService) saveArticles(ctx context.Context, articles []model.SyncedArticle, stored map[string]repository.StoredImage) error {
 	slices.SortStableFunc(articles, func(a, b model.SyncedArticle) int { return a.Date.Compare(b.Date) })
 	for _, a := range articles {
 		a.Date = a.Date.In(jakarta) // date_created is a day; use the one Radit posted on

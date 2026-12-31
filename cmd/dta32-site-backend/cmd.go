@@ -144,7 +144,13 @@ func importTweets(ctx context.Context, path string, dry bool) error {
 	if dry {
 		return nil
 	}
-	return withSync(ctx, func(s *service.SyncService) error { return s.SaveArticles(ctx, tweets, nil) })
+	return withSync(ctx, func(s *service.SyncService) error {
+		added, err := s.ImportTweets(ctx, tweets)
+		if err == nil {
+			fmt.Printf("tweets: added %d  already there %d\n", added, len(tweets)-added)
+		}
+		return err
+	})
 }
 
 // importSite loads a mongoexport of dta32-site's Mongo collections (~/code/dta32-site-backend-PLAN.md §12.4). Re-runnable.
