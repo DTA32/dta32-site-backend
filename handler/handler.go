@@ -1,5 +1,5 @@
-// Package handler holds the HTTP handlers, one file per domain (music, blog, contact, quote,
-// message, health). Handlers parse the request, call their service and map its errors to status
+// Package handler holds the HTTP handlers, one file per domain (blog, contact, quote,
+// message, book, movie, vinyl, photo, health). Handlers parse the request, call their service and map its errors to status
 // codes; responses use helper.Respond's {data, message} envelope.
 package handler
 
