@@ -31,7 +31,7 @@ Read `~/code/dta32-site-backend-PLAN.md` first (kept outside the repo). Its deci
 
 - **It is a CronJob (`sync all`), not a goroutine in `serve`**, because `serve` may run 2 pods during a rollout. `serve` never calls another platform. `sync` never migrates.
 - **Sync never writes `active`**, and never the slug, category or date of an existing article.
-- **An empty answer is a failure when rows exist** (`checkEmpty`). Books and vinyls are deleted when missing from a complete list; everything else is only ever added or updated.
+- **An empty answer is a failure when rows exist** (`checkEmpty`). Books and vinyls missing from a complete list get `removed_at` (never a DELETE; `active` stays Radit's switch); everything else is only ever added or updated.
 - **Goodreads:** shelf RSS is gone (October 2026) and shelf pages need a login, so it reads the embed widget. It caches by `widget_id` and then ignores `shelf`, so send a new id each time and check the shelf in the header. The user id must be the bare number.
 - **Letterboxd:** only the RSS feed and film pages answer; every profile page is behind a Cloudflare challenge. Adding a review changes an entry's guid from `letterboxd-watch-N` to `letterboxd-review-N`, so `external_id` is just N.
 - **X:** without a login, UserTweets returns only highlights, an empty list for this account. Never print or commit the cookies. Never commit anything from an X archive.

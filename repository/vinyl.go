@@ -13,11 +13,11 @@ type VinylRepository struct{ db *pgxpool.Pool }
 
 func NewVinylRepository(db *pgxpool.Pool) *VinylRepository { return &VinylRepository{db: db} }
 
-// Active lists every active record, latest added first.
+// Active lists every active, not removed record, latest added first.
 func (r *VinylRepository) Active(ctx context.Context) ([]model.Vinyl, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT id::text, title, artist, year, cover, url
-		FROM vinyls v WHERE active ORDER BY added_at DESC, v.id DESC`)
+		FROM vinyls v WHERE active AND removed_at IS NULL ORDER BY added_at DESC, v.id DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -40,13 +40,13 @@ func (r *VinylRepository) Save(ctx context.Context, v model.SyncedVinyl, img Sto
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		ON CONFLICT (external_id) DO UPDATE SET
 			title = EXCLUDED.title, artist = EXCLUDED.artist, year = EXCLUDED.year, url = EXCLUDED.url,
-			added_at = EXCLUDED.added_at, cover = EXCLUDED.cover, image_source = EXCLUDED.image_source`,
+			added_at = EXCLUDED.added_at, cover = EXCLUDED.cover, image_source = EXCLUDED.image_source, removed_at = NULL`,
 		v.ExternalID, v.Title, v.Artist, v.Year, v.URL, v.AddedAt, img.URL, img.Source)
 	return err
 }
 
-// DeleteExcept removes records no longer in the Discogs collection.
-func (r *VinylRepository) DeleteExcept(ctx context.Context, externalIDs []string) (int64, error) {
-	tag, err := r.db.Exec(ctx, `DELETE FROM vinyls WHERE external_id <> ALL($1)`, externalIDs)
+// MarkRemovedExcept hides records no longer in the Discogs collection. Save brings one back.
+func (r *VinylRepository) MarkRemovedExcept(ctx context.Context, externalIDs []string) (int64, error) {
+	tag, err := r.db.Exec(ctx, `UPDATE vinyls SET removed_at = now() WHERE removed_at IS NULL AND external_id <> ALL($1)`, externalIDs)
 	return tag.RowsAffected(), err
 }

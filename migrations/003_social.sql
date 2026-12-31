@@ -1,6 +1,7 @@
 -- 003_social: content synced from other platforms (`dta32-site-backend sync`), plus photos.
 -- Images are copied to R2; image_source keeps the original URL so one is only fetched again when
--- it changes. Sync never writes `active`, so a row hidden by SQL stays hidden.
+-- it changes. Sync never writes `active`, so a row hidden by SQL stays hidden. Books and vinyls
+-- gone from their platform get removed_at instead of being deleted, and lose it if they come back.
 
 -- Medium and DEV posts are full articles with a page of their own. Tweets only appear in lists:
 -- no slug, empty title, the text in content.
@@ -28,7 +29,8 @@ CREATE TABLE books (
   review       text NOT NULL DEFAULT '',
   url          text NOT NULL,
   position     int NOT NULL,                         -- place on its shelf, latest first
-  active       boolean NOT NULL DEFAULT true
+  active       boolean NOT NULL DEFAULT true,
+  removed_at   timestamptz                           -- set by sync when gone from Goodreads
 );
 
 -- Letterboxd: diary entries from the RSS feed, plus films only marked as watched, seeded from
@@ -63,7 +65,8 @@ CREATE TABLE vinyls (
   image_source text NOT NULL DEFAULT '',
   url          text NOT NULL,
   added_at     timestamptz NOT NULL,
-  active       boolean NOT NULL DEFAULT true
+  active       boolean NOT NULL DEFAULT true,
+  removed_at   timestamptz                           -- set by sync when gone from Discogs
 );
 
 -- Photos are uploaded to R2 by hand and managed by SQL, like the rest of the site's own content.

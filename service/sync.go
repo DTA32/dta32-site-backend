@@ -214,10 +214,10 @@ func (s *SyncService) syncBooks(ctx context.Context) (int, error) {
 		ids = append(ids, b.ExternalID)
 	}
 	if complete { // a full shelf may hide older books, so only then is a missing one really gone
-		if n, err := s.books.DeleteExcept(ctx, ids); err != nil {
+		if n, err := s.books.MarkRemovedExcept(ctx, ids); err != nil {
 			return 0, err
 		} else if n > 0 {
-			slog.Info("removed books no longer on Goodreads", "count", n)
+			slog.Info("hid books no longer on Goodreads", "count", n)
 		}
 	}
 	return len(books), nil
@@ -243,10 +243,10 @@ func (s *SyncService) syncVinyls(ctx context.Context) (int, error) {
 		}
 		ids = append(ids, v.ExternalID)
 	}
-	if n, err := s.vinyls.DeleteExcept(ctx, ids); err != nil {
+	if n, err := s.vinyls.MarkRemovedExcept(ctx, ids); err != nil {
 		return 0, err
 	} else if n > 0 {
-		slog.Info("removed records no longer on Discogs", "count", n)
+		slog.Info("hid records no longer on Discogs", "count", n)
 	}
 	return len(vinyls), nil
 }

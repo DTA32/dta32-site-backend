@@ -123,7 +123,7 @@ In production a CronJob runs `sync all` daily at 04:00 WIB on the homeserver, wh
 | Discogs | API, `DISCOGS_TOKEN` | vinyl formats only |
 | X | web API with a login cookie, [twitter-scraper](https://github.com/imperatrona/twitter-scraper) | latest 10 tweets, without replies and retweets |
 
-Books and vinyls that disappear from their platform are deleted here too; posts, tweets and movies stay.
+Books and vinyls that disappear from their platform are soft-deleted: `removed_at` is set, the API leaves them out, and they return if they reappear there. Posts, tweets and movies always stay.
 
 Covers and posters are copied to the `dta32` R2 bucket under `covers/` and served from `static.dta32.my.id`. If a copy fails, the row is saved without it and the next sync tries again. Images inside posts still load from Medium and DEV.
 

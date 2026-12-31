@@ -13,12 +13,12 @@ type BookRepository struct{ db *pgxpool.Pool }
 
 func NewBookRepository(db *pgxpool.Pool) *BookRepository { return &BookRepository{db: db} }
 
-// Active lists active books on the given shelves: currently reading first, then read, then
+// Active lists active, not removed books on the given shelves: currently reading first, then read, then
 // to-read, each in Goodreads' order.
 func (r *BookRepository) Active(ctx context.Context, shelves []string) ([]model.Book, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT id::text, title, author, cover, shelf, rating, review, url
-		FROM books b WHERE active AND shelf = ANY($1)
+		FROM books b WHERE active AND removed_at IS NULL AND shelf = ANY($1)
 		ORDER BY array_position(ARRAY['currently-reading', 'read', 'to-read'], shelf), position, b.id`, shelves)
 	if err != nil {
 		return nil, err
@@ -43,13 +43,13 @@ func (r *BookRepository) Save(ctx context.Context, b model.SyncedBook, img Store
 		ON CONFLICT (external_id) DO UPDATE SET
 			title = EXCLUDED.title, author = EXCLUDED.author, shelf = EXCLUDED.shelf, rating = EXCLUDED.rating,
 			review = EXCLUDED.review, url = EXCLUDED.url, position = EXCLUDED.position,
-			cover = EXCLUDED.cover, image_source = EXCLUDED.image_source`,
+			cover = EXCLUDED.cover, image_source = EXCLUDED.image_source, removed_at = NULL`,
 		b.ExternalID, b.Title, b.Author, b.Shelf, b.Rating, b.Review, b.URL, b.Position, img.URL, img.Source)
 	return err
 }
 
-// DeleteExcept removes books no longer on any Goodreads shelf.
-func (r *BookRepository) DeleteExcept(ctx context.Context, externalIDs []string) (int64, error) {
-	tag, err := r.db.Exec(ctx, `DELETE FROM books WHERE external_id <> ALL($1)`, externalIDs)
+// MarkRemovedExcept hides books no longer on any Goodreads shelf. Save brings one back.
+func (r *BookRepository) MarkRemovedExcept(ctx context.Context, externalIDs []string) (int64, error) {
+	tag, err := r.db.Exec(ctx, `UPDATE books SET removed_at = now() WHERE removed_at IS NULL AND external_id <> ALL($1)`, externalIDs)
 	return tag.RowsAffected(), err
 }
