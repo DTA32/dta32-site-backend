@@ -72,3 +72,22 @@ func (r *BlogRepository) CategoryDescription(ctx context.Context, name string) (
 	}
 	return &d, err
 }
+
+// Images returns the stored image of every article synced from source, by external id.
+func (r *BlogRepository) Images(ctx context.Context, source string) (map[string]StoredImage, error) {
+	return storedImages(ctx, r.db, `SELECT external_id, image, image_source FROM blog_articles WHERE source = $1`, source)
+}
+
+// Save adds a synced article or updates its text and image. Slug, category, date and active are
+// only set on insert: links must not break, and Radit may change the others by SQL.
+func (r *BlogRepository) Save(ctx context.Context, a model.SyncedArticle, img StoredImage) error {
+	_, err := r.db.Exec(ctx, `
+		INSERT INTO blog_articles
+			(source, external_id, slug, title, category, content, source_url, date_created, image, image_source)
+		VALUES ($1, $2, nullif($3, ''), $4, $5, $6, $7, $8, $9, $10)
+		ON CONFLICT (source, external_id) DO UPDATE SET
+			title = EXCLUDED.title, content = EXCLUDED.content, source_url = EXCLUDED.source_url,
+			image = EXCLUDED.image, image_source = EXCLUDED.image_source`,
+		a.Source, a.ExternalID, a.Slug, a.Title, a.Category, a.Content, a.URL, a.Date, img.URL, img.Source)
+	return err
+}

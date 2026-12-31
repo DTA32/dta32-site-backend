@@ -27,3 +27,26 @@ func (r *VinylRepository) Active(ctx context.Context) ([]model.Vinyl, error) {
 		return v, err
 	})
 }
+
+// Images returns every stored record's cover, by external id.
+func (r *VinylRepository) Images(ctx context.Context) (map[string]StoredImage, error) {
+	return storedImages(ctx, r.db, `SELECT external_id, cover, image_source FROM vinyls`)
+}
+
+// Save adds a record or updates everything but active.
+func (r *VinylRepository) Save(ctx context.Context, v model.SyncedVinyl, img StoredImage) error {
+	_, err := r.db.Exec(ctx, `
+		INSERT INTO vinyls (external_id, title, artist, year, url, added_at, cover, image_source)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		ON CONFLICT (external_id) DO UPDATE SET
+			title = EXCLUDED.title, artist = EXCLUDED.artist, year = EXCLUDED.year, url = EXCLUDED.url,
+			added_at = EXCLUDED.added_at, cover = EXCLUDED.cover, image_source = EXCLUDED.image_source`,
+		v.ExternalID, v.Title, v.Artist, v.Year, v.URL, v.AddedAt, img.URL, img.Source)
+	return err
+}
+
+// DeleteExcept removes records no longer in the Discogs collection.
+func (r *VinylRepository) DeleteExcept(ctx context.Context, externalIDs []string) (int64, error) {
+	tag, err := r.db.Exec(ctx, `DELETE FROM vinyls WHERE external_id <> ALL($1)`, externalIDs)
+	return tag.RowsAffected(), err
+}

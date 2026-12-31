@@ -29,3 +29,27 @@ func (r *BookRepository) Active(ctx context.Context, shelves []string) ([]model.
 		return b, err
 	})
 }
+
+// Images returns every stored book's cover, by external id.
+func (r *BookRepository) Images(ctx context.Context) (map[string]StoredImage, error) {
+	return storedImages(ctx, r.db, `SELECT external_id, cover, image_source FROM books`)
+}
+
+// Save adds a book or updates everything but active.
+func (r *BookRepository) Save(ctx context.Context, b model.SyncedBook, img StoredImage) error {
+	_, err := r.db.Exec(ctx, `
+		INSERT INTO books (external_id, title, author, shelf, rating, review, url, position, cover, image_source)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		ON CONFLICT (external_id) DO UPDATE SET
+			title = EXCLUDED.title, author = EXCLUDED.author, shelf = EXCLUDED.shelf, rating = EXCLUDED.rating,
+			review = EXCLUDED.review, url = EXCLUDED.url, position = EXCLUDED.position,
+			cover = EXCLUDED.cover, image_source = EXCLUDED.image_source`,
+		b.ExternalID, b.Title, b.Author, b.Shelf, b.Rating, b.Review, b.URL, b.Position, img.URL, img.Source)
+	return err
+}
+
+// DeleteExcept removes books no longer on any Goodreads shelf.
+func (r *BookRepository) DeleteExcept(ctx context.Context, externalIDs []string) (int64, error) {
+	tag, err := r.db.Exec(ctx, `DELETE FROM books WHERE external_id <> ALL($1)`, externalIDs)
+	return tag.RowsAffected(), err
+}
