@@ -1,0 +1,4 @@
+{"pagination":{"page":1,"pages":1,"per_page":100,"items":3},"releases":[
+{"id":101,"instance_id":9001,"date_added":"2026-12-20T05:00:00-08:00","basic_information":{"id":101,"title":"Doves, '25 On Blank Canvas","year":2025,"cover_image":"https://i.discogs.com/a.jpeg","formats":[{"name":"Vinyl","qty":"1"}],"artists":[{"name":"Hindia (2)","anv":"","join":""}]}},
+{"id":102,"instance_id":9002,"date_added":"2026-12-19T05:00:00-08:00","basic_information":{"id":102,"title":"Pigura","year":0,"cover_image":"https://st.discogs.com/images/spacer.gif","formats":[{"name":"Vinyl","qty":"1"}],"artists":[{"name":"MALIQ & D'Essentials","anv":"","join":"&"},{"name":"Perunggu","anv":"","join":""}]}},
+{"id":103,"instance_id":9003,"date_added":"2026-12-18T05:00:00-08:00","basic_information":{"id":103,"title":"A CD","year":2001,"cover_image":"","formats":[{"name":"CD","qty":"1"}],"artists":[{"name":"X","anv":"","join":""}]}}]}

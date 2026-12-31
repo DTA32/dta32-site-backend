@@ -1,0 +1,28 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:letterboxd="https://letterboxd.com" xmlns:tmdb="https://themoviedb.org">
+	<channel>
+		<title>Letterboxd - dta32</title>
+		<link>https://letterboxd.com/dta32/</link>
+		<description>Letterboxd - dta32</description>
+		<atom:link rel="self" href="https://letterboxd.com/dta32/rss/" type="application/rss+xml"/>
+		
+		
+			<item> <title>Avengers: Doomsday, 2026</title> <link>https://letterboxd.com/dta32/film/avengers-doomsday/</link> <guid isPermaLink="false">letterboxd-review-1644052177</guid> <pubDate>Tue, 22 Dec 2026 03:27:04 +1300</pubDate> <letterboxd:watchedDate>2026-12-19</letterboxd:watchedDate> <letterboxd:rewatch>No</letterboxd:rewatch> <letterboxd:filmTitle>Avengers: Doomsday</letterboxd:filmTitle> <letterboxd:filmYear>2026</letterboxd:filmYear> <letterboxd:memberLike>No</letterboxd:memberLike> <tmdb:movieId>1003596</tmdb:movieId> <description><![CDATA[ <p><img src="https://a.ltrbxd.com/resized/film-poster/9/0/3/8/8/9/903889-avengers-doomsday-0-600-0-900-crop.jpg?v=200498b411"/></p> <p>too fast, marvel.</p> ]]></description> <dc:creator>dta32</dc:creator> </item>
+		
+			<item> <title>The Odyssey, 2026</title> <link>https://letterboxd.com/dta32/film/the-odyssey-2026/</link> <guid isPermaLink="false">letterboxd-review-1616733244</guid> <pubDate>Sun, 6 Dec 2026 07:34:53 +1300</pubDate> <letterboxd:watchedDate>2026-07-25</letterboxd:watchedDate> <letterboxd:rewatch>No</letterboxd:rewatch> <letterboxd:filmTitle>The Odyssey</letterboxd:filmTitle> <letterboxd:filmYear>2026</letterboxd:filmYear> <letterboxd:memberLike>No</letterboxd:memberLike> <tmdb:movieId>1368337</tmdb:movieId> <description><![CDATA[ <p><img src="https://a.ltrbxd.com/resized/film-poster/1/2/5/5/3/9/4/1255394-the-odyssey-2026-0-600-0-900-crop.jpg?v=1eed046d0c"/></p> <p>odysseus should&#039;ve read about lotus flower first in percy jackson and sea of the monsters</p> ]]></description> <dc:creator>dta32</dc:creator> </item>
+		
+			<item> <title>Spider-Man: Brand New Day, 2026 (contains spoilers)</title> <link>https://letterboxd.com/dta32/film/spider-man-brand-new-day/</link> <guid isPermaLink="false">letterboxd-review-1616722538</guid> <pubDate>Sun, 6 Dec 2026 07:25:32 +1300</pubDate> <letterboxd:watchedDate>2026-08-01</letterboxd:watchedDate> <letterboxd:rewatch>No</letterboxd:rewatch> <letterboxd:filmTitle>Spider-Man: Brand New Day</letterboxd:filmTitle> <letterboxd:filmYear>2026</letterboxd:filmYear> <letterboxd:memberLike>No</letterboxd:memberLike> <tmdb:movieId>969681</tmdb:movieId> <description><![CDATA[ <p><img src="https://a.ltrbxd.com/resized/film-poster/8/7/2/8/7/1/872871-spider-man-brand-new-day-0-600-0-900-crop.jpg?v=ebe6beb4fc"/></p> <p><em>This review may contain spoilers.</em></p> <p>all of doctor strange efforts just for nothing</p> ]]></description> <dc:creator>dta32</dc:creator> </item>
+		
+			<item> <title>Mickey 17, 2025</title> <link>https://letterboxd.com/dta32/film/mickey-17/</link> <guid isPermaLink="false">letterboxd-review-1616716442</guid> <pubDate>Sun, 6 Dec 2026 07:20:23 +1300</pubDate> <letterboxd:watchedDate>2026-11-29</letterboxd:watchedDate> <letterboxd:rewatch>No</letterboxd:rewatch> <letterboxd:filmTitle>Mickey 17</letterboxd:filmTitle> <letterboxd:filmYear>2025</letterboxd:filmYear> <letterboxd:memberLike>No</letterboxd:memberLike> <tmdb:movieId>696506</tmdb:movieId> <description><![CDATA[ <p><img src="https://a.ltrbxd.com/resized/film-poster/6/2/0/2/8/1/620281-mickey-17-0-600-0-900-crop.jpg?v=93e4d2af6d"/></p> <p>ah yes, another movie that clearly depicts the dark side of humanity</p> ]]></description> <dc:creator>dta32</dc:creator> </item>
+			<item> <title>Dune: Part Two, 2024 - ★★★★½</title> <link>https://letterboxd.com/dta32/film/dune-part-two/1/</link> <guid isPermaLink="false">letterboxd-watch-1600000001</guid> <pubDate>Sun, 6 Dec 2026 07:00:00 +1300</pubDate> <letterboxd:watchedDate>2026-07-01</letterboxd:watchedDate> <letterboxd:rewatch>Yes</letterboxd:rewatch> <letterboxd:filmTitle>Dune: Part Two</letterboxd:filmTitle> <letterboxd:filmYear>2024</letterboxd:filmYear> <letterboxd:memberRating>4.5</letterboxd:memberRating> <description><![CDATA[ <p><img src="https://a.ltrbxd.com/resized/dune.jpg"/></p> <p>Watched on Wednesday July 1, 2026.</p> ]]></description> <dc:creator>dta32</dc:creator> </item>
+			<item> <title>A list</title> <link>https://letterboxd.com/dta32/list/a-list/</link> <guid isPermaLink="false">letterboxd-list-1</guid> <description><![CDATA[ <ul><li>x</li></ul> ]]></description> </item>
+		
+
+		
+		
+
+		
+		
+
+	</channel>
+</rss>
