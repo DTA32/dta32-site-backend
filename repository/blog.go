@@ -11,37 +11,42 @@ import (
 	"github.com/dta32/dta32-site-backend/model"
 )
 
-// BlogRepository reads blog_articles and blog_categories (migrations/002_site.sql).
+// BlogRepository reads blog_articles and blog_categories (migrations/002_site.sql, 003_social.sql).
 type BlogRepository struct{ db *pgxpool.Pool }
 
 func NewBlogRepository(db *pgxpool.Pool) *BlogRepository { return &BlogRepository{db: db} }
 
-// Articles lists active articles, newest first. Category matches case-insensitively; "" = all.
+// Articles lists active articles from q.Sources, newest first. Category matches
+// case-insensitively; "" = all.
 func (r *BlogRepository) Articles(ctx context.Context, q model.BlogQuery) ([]model.ArticlePreview, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT slug, image, category, title, left(content, 200)
+		SELECT slug, image, category, title,
+		       CASE WHEN source = 'twitter' THEN content ELSE left(content, 200) END,
+		       date_created, source, source_url
 		FROM blog_articles
-		WHERE active AND ($1 = '' OR lower(category) = lower($1))
+		WHERE active AND source = ANY($4) AND ($1 = '' OR lower(category) = lower($1))
 		ORDER BY date_created DESC, id DESC
-		LIMIT $2 OFFSET $3`, q.Category, q.Limit, (q.Page-1)*q.Limit)
+		LIMIT $2 OFFSET $3`, q.Category, q.Limit, (q.Page-1)*q.Limit, q.Sources)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (model.ArticlePreview, error) {
 		var p model.ArticlePreview
-		err := r.Scan(&p.Slug, &p.Image, &p.Category, &p.Title, &p.Description)
+		var created time.Time
+		err := r.Scan(&p.Slug, &p.Image, &p.Category, &p.Title, &p.Description, &created, &p.Source, &p.SourceURL)
+		p.DateCreated = model.Date(created)
 		return p, err
 	})
 }
 
-// Article returns the active article with this slug, or nil.
+// Article returns the active article with this slug, or nil. Tweets have no slug, so never match.
 func (r *BlogRepository) Article(ctx context.Context, slug string) (*model.Article, error) {
 	var a model.Article
 	var created time.Time
 	err := r.db.QueryRow(ctx, `
-		SELECT id::text, active, category, content, date_created, image, slug, title
+		SELECT id::text, active, category, content, date_created, image, slug, title, source, source_url
 		FROM blog_articles WHERE slug = $1 AND active`, slug).
-		Scan(&a.ID, &a.Active, &a.Category, &a.Content, &created, &a.Image, &a.Slug, &a.Title)
+		Scan(&a.ID, &a.Active, &a.Category, &a.Content, &created, &a.Image, &a.Slug, &a.Title, &a.Source, &a.SourceURL)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

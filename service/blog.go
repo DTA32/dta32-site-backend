@@ -13,8 +13,24 @@ type BlogService struct{ repo *repository.BlogRepository }
 
 func NewBlogService(repo *repository.BlogRepository) *BlogService { return &BlogService{repo: repo} }
 
-func (s *BlogService) List(ctx context.Context, q model.BlogQuery) ([]model.ArticlePreview, error) {
+// defaultSources is GET /v3/blog without ?source=. Tweets are left out because they have no page
+// to link to; a client that can show them asks for them.
+var defaultSources = []string{model.SourceSite, model.SourceMedium, model.SourceDevto}
+
+// List returns article previews. sources is a comma-separated list of model.Source* values.
+func (s *BlogService) List(ctx context.Context, q model.BlogQuery, sources string) ([]model.ArticlePreview, error) {
 	q.Category = strings.TrimSpace(q.Category)
+	q.Sources = defaultSources
+	if sources != "" {
+		q.Sources = strings.Split(sources, ",")
+		for _, src := range q.Sources {
+			switch src {
+			case model.SourceSite, model.SourceMedium, model.SourceDevto, model.SourceTwitter:
+			default:
+				return nil, inputErr("source must be a comma-separated list of site, medium, devto and twitter")
+			}
+		}
+	}
 	return s.repo.Articles(ctx, q)
 }
 

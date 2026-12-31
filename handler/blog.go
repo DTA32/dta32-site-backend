@@ -18,7 +18,7 @@ type BlogHandler struct{ svc *service.BlogService }
 
 func NewBlogHandler(svc *service.BlogService) *BlogHandler { return &BlogHandler{svc: svc} }
 
-// List is GET /v3/blog?page=1&limit=8&category= (v2: /api/v2/blog/get).
+// List is GET /v3/blog?page=1&limit=8&category=&source= (v2: /api/v2/blog/get).
 func (h *BlogHandler) List(c *gin.Context) {
 	page, ok := helper.IntParam(c, "page", 1, 1, 100000)
 	if !ok {
@@ -28,7 +28,7 @@ func (h *BlogHandler) List(c *gin.Context) {
 	if !ok {
 		return
 	}
-	items, err := h.svc.List(c, model.BlogQuery{Page: page, Limit: limit, Category: c.Query("category")})
+	items, err := h.svc.List(c, model.BlogQuery{Page: page, Limit: limit, Category: c.Query("category")}, c.Query("source"))
 	if fail(c, err, "", errDatabase) {
 		return
 	}

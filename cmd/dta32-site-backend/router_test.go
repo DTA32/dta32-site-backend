@@ -18,10 +18,14 @@ import (
 func testRouter() http.Handler {
 	h := Handlers{
 		Health:  handler.NewHealthHandler(nil),
-		Blog:    handler.NewBlogHandler(nil),
+		Blog:    handler.NewBlogHandler(service.NewBlogService(nil)),
 		Contact: handler.NewContactHandler(nil),
 		Quote:   handler.NewQuoteHandler(nil),
 		Message: handler.NewMessageHandler(service.NewMessageService(nil, helper.NewRateLimiter(3, time.Hour))),
+		Book:    handler.NewBookHandler(service.NewBookService(nil)),
+		Movie:   handler.NewMovieHandler(nil),
+		Vinyl:   handler.NewVinylHandler(nil),
+		Photo:   handler.NewPhotoHandler(nil),
 	}
 	return Router(h, RouterConfig{})
 }
@@ -78,6 +82,10 @@ func TestValidationAndRouting(t *testing.T) {
 		{"GET", "/v1/recent", "", 404, "Not found"},
 		{"GET", "/v3/music/recent", "", 404, "Not found"}, // served by dta32-site-backend-music
 		{"GET", "/v3/blog?page=abc", "", 400, "page must be between 1 and 100000"},
+		{"GET", "/v3/blog?source=site,myspace", "", 400, "source must be a comma-separated list of site, medium, devto and twitter"},
+		{"GET", "/v3/books?shelf=abandoned", "", 400, "shelf must be currently-reading, read or to-read"},
+		{"GET", "/v3/movies?limit=51", "", 400, "limit must be between 1 and 50"},
+		{"GET", "/v3/photos?page=0", "", 400, "page must be between 1 and 100000"},
 	}
 	for _, c := range cases {
 		w := do(r, c.method, c.path, c.body, map[string]string{"Content-Type": "application/json"})

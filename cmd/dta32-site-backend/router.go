@@ -29,6 +29,10 @@ type Handlers struct {
 	Contact *handler.ContactHandler
 	Quote   *handler.QuoteHandler
 	Message *handler.MessageHandler
+	Book    *handler.BookHandler
+	Movie   *handler.MovieHandler
+	Vinyl   *handler.VinylHandler
+	Photo   *handler.PhotoHandler
 }
 
 // RouterConfig is what the router needs besides the handlers.
@@ -55,6 +59,12 @@ func Router(h Handlers, cfg RouterConfig) *gin.Engine {
 	v3.GET("/contacts", h.Contact.List)
 	v3.GET("/quotes", h.Quote.List)
 	v3.POST("/messages", h.Message.Send)
+
+	// Filled by the sync command (Goodreads, Letterboxd, Discogs), except photos, which are SQL only
+	v3.GET("/books", h.Book.List)
+	v3.GET("/movies", h.Movie.List)
+	v3.GET("/vinyls", h.Vinyl.List)
+	v3.GET("/photos", h.Photo.List)
 	return r
 }
 
@@ -65,6 +75,10 @@ func newHandlers(db *pgxpool.Pool, limiter *helper.RateLimiter) Handlers {
 		Contact: handler.NewContactHandler(service.NewContactService(repository.NewContactRepository(db))),
 		Quote:   handler.NewQuoteHandler(service.NewQuoteService(repository.NewQuoteRepository(db))),
 		Message: handler.NewMessageHandler(service.NewMessageService(repository.NewMessageRepository(db), limiter)),
+		Book:    handler.NewBookHandler(service.NewBookService(repository.NewBookRepository(db))),
+		Movie:   handler.NewMovieHandler(service.NewMovieService(repository.NewMovieRepository(db))),
+		Vinyl:   handler.NewVinylHandler(service.NewVinylService(repository.NewVinylRepository(db))),
+		Photo:   handler.NewPhotoHandler(service.NewPhotoService(repository.NewPhotoRepository(db))),
 	}
 }
 
