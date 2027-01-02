@@ -16,23 +16,33 @@ type BlogRepository struct{ db *pgxpool.Pool }
 
 func NewBlogRepository(db *pgxpool.Pool) *BlogRepository { return &BlogRepository{db: db} }
 
-// Articles lists active articles from q.Sources, newest first. Category matches
-// case-insensitively; "" = all. q.MaxTweets counts tweets over the whole list, so pages don't
-// repeat or skip any.
+// matchingArticles selects the articles of a model.BlogQuery, before paging: $1 category, $2 sources,
+// $3 max tweets. The tweets are counted over the whole list, so pages don't repeat or skip any.
+const matchingArticles = `
+	FROM blog_articles
+	WHERE active AND source = ANY($2) AND ($1 = '' OR lower(category) = lower($1))
+	  AND ($3 = 0 OR source <> 'twitter' OR id IN (
+		SELECT id FROM blog_articles
+		WHERE active AND source = 'twitter' AND ($1 = '' OR lower(category) = lower($1))
+		ORDER BY date_created DESC, id DESC
+		LIMIT $3))`
+
+// CountArticles returns how many articles match q on all pages together.
+func (r *BlogRepository) CountArticles(ctx context.Context, q model.BlogQuery) (int, error) {
+	var n int
+	err := r.db.QueryRow(ctx, `SELECT count(*)`+matchingArticles, q.Category, q.Sources, q.MaxTweets).Scan(&n)
+	return n, err
+}
+
+// Articles lists one page of the active articles from q.Sources, newest first. Category matches
+// case-insensitively; "" = all.
 func (r *BlogRepository) Articles(ctx context.Context, q model.BlogQuery) ([]model.ArticlePreview, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT slug, image, category, title,
 		       CASE WHEN source = 'twitter' THEN content ELSE left(content, 200) END,
-		       date_created, source, source_url
-		FROM blog_articles
-		WHERE active AND source = ANY($4) AND ($1 = '' OR lower(category) = lower($1))
-		  AND ($5 = 0 OR source <> 'twitter' OR id IN (
-			SELECT id FROM blog_articles
-			WHERE active AND source = 'twitter' AND ($1 = '' OR lower(category) = lower($1))
-			ORDER BY date_created DESC, id DESC
-			LIMIT $5))
+		       date_created, source, source_url`+matchingArticles+`
 		ORDER BY date_created DESC, id DESC
-		LIMIT $2 OFFSET $3`, q.Category, q.Limit, (q.Page-1)*q.Limit, q.Sources, q.MaxTweets)
+		LIMIT $4 OFFSET $5`, q.Category, q.Sources, q.MaxTweets, q.Limit, (q.Page-1)*q.Limit)
 	if err != nil {
 		return nil, err
 	}

@@ -28,12 +28,12 @@ func (h *BlogHandler) List(c *gin.Context) {
 	if !ok {
 		return
 	}
-	items, err := h.svc.List(c, model.BlogQuery{Page: page, Limit: limit, Category: c.Query("category")}, c.Query("source"))
+	list, err := h.svc.List(c, model.BlogQuery{Page: page, Limit: limit, Category: c.Query("category")}, c.Query("source"))
 	if fail(c, err, "", errDatabase) {
 		return
 	}
 	c.Header("Cache-Control", siteCache)
-	helper.Respond(c, http.StatusOK, items)
+	helper.Respond(c, http.StatusOK, list)
 }
 
 // Article is GET /v3/blog/:slug (v2: /api/v2/blog/[slug]).

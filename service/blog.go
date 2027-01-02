@@ -19,9 +19,9 @@ var defaultSources = []string{model.SourceSite, model.SourceMedium, model.Source
 
 const defaultTweets = 3
 
-// List returns article previews. sources is a comma-separated list of model.Source* values; tweets
-// are only capped when it is "".
-func (s *BlogService) List(ctx context.Context, q model.BlogQuery, sources string) ([]model.ArticlePreview, error) {
+// List returns one page of article previews. sources is a comma-separated list of model.Source*
+// values; tweets are only capped when it is "".
+func (s *BlogService) List(ctx context.Context, q model.BlogQuery, sources string) (*model.ArticleList, error) {
 	q.Category = strings.TrimSpace(q.Category)
 	q.Sources, q.MaxTweets = defaultSources, defaultTweets
 	if sources != "" {
@@ -35,7 +35,15 @@ func (s *BlogService) List(ctx context.Context, q model.BlogQuery, sources strin
 			}
 		}
 	}
-	return s.repo.Articles(ctx, q)
+	total, err := s.repo.CountArticles(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	items, err := s.repo.Articles(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	return &model.ArticleList{Total: total, Items: items}, nil
 }
 
 // Article returns the active article with this slug, or ErrNotFound.

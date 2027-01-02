@@ -65,11 +65,11 @@ Every response body, `/healthz` included, is `{"data": …, "message": …}`. Th
 
 ## Blog
 
-Tables `blog_articles` and `blog_categories`. GETs are public (CORS `*`) and cached for 60 s; each keeps the request params and `data` of the v2 route it replaces.
+Tables `blog_articles` and `blog_categories`. GETs are public (CORS `*`) and cached for 60 s; each keeps the request params and `data` of the v2 route it replaces, except that the list was a bare array.
 
 | Endpoint | v2 route | `data` |
 |---|---|---|
-| `GET /v3/blog?page=1&limit=8&category=&source=` | `/api/v2/blog/get` | `[{slug, image, category, title, description, date_created, source, source_url}]`: active articles, newest first; `description` = first 200 characters; `category` is case-insensitive; `limit` max 50 |
+| `GET /v3/blog?page=1&limit=8&category=&source=` | `/api/v2/blog/get` | `{total, items: [{slug, image, category, title, description, date_created, source, source_url}]}`: active articles, newest first; `description` = first 200 characters; `category` is case-insensitive; `limit` max 50 |
 | `GET /v3/blog/:slug` | `/api/v2/blog/[slug]` | `{id, active, category, content, date_created, image, slug, title, source, source_url}`; 404 `Article not found` |
 | `GET /v3/blog/categories` | `/api/v2/blog/category` | `[name]` |
 | `GET /v3/blog/categories/:slug` | `/api/v2/blog/category/[slug]` | the description; dashes in the slug stand for spaces; 404 `Category not found` |
@@ -77,6 +77,8 @@ Tables `blog_articles` and `blog_categories`. GETs are public (CORS `*`) and cac
 `source` is `site`, `medium`, `devto` or `twitter`. Medium and DEV posts have a page here like the site's own, with `content` as markdown and `source_url` pointing at the original.
 
 Without `source` the list has every source, but only the 3 latest tweets (3 in total, not per page), because there are far more tweets than articles. With `source` nothing is capped: `?source=twitter` pages through all tweets.
+
+`total` is how many posts match `category` and `source` on all pages together, also on a page past the end (where `items` is `[]`).
 
 Tweets have no page here. They come with `slug: null`, an empty `title` and the whole text in `description`, and their first photo (or a video's preview frame) in `image`. A tweet has text, an image or both, so either can be `""`. Link them to `source_url`.
 

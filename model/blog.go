@@ -2,7 +2,8 @@ package model
 
 import "time"
 
-// Blog types keep dta32-site's v2 response shapes (decision D25) and only add fields to them.
+// Blog types keep dta32-site's v2 response shapes (decision D25) and only add fields to them, except
+// ArticleList: v2 returned the bare array.
 
 // Date renders like v2's Prisma @db.Date output: 2024-02-29T00:00:00.000Z.
 type Date time.Time
@@ -39,6 +40,12 @@ type Article struct {
 	Title       string `json:"title"`
 	Source      string `json:"source"`
 	SourceURL   string `json:"source_url"` // the original on Medium or DEV; "" for the site's own
+}
+
+// ArticleList is GET /v3/blog's data: one page of items, and how many there are on all pages.
+type ArticleList struct {
+	Total int              `json:"total"`
+	Items []ArticlePreview `json:"items"`
 }
 
 // ArticlePreview is one item of GET /v3/blog. Description is the first 200 characters of content,

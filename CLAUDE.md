@@ -22,7 +22,7 @@ Read `~/code/dta32-site-backend-PLAN.md` first (kept outside the repo). Its deci
 
 ## Gotchas: blog, contacts, quotes, messages
 
-- **They keep v2's request params and `data`** (D25) so the frontends only change URLs and status handling. Check a change against the v2 route's behaviour (PLAN §12.2) before altering a field.
+- **They keep v2's request params and `data`** (D25) so the frontends only change URLs and status handling. Exception: `GET /v3/blog` is `{total, items}`, where v2 had the bare array. Check a change against the v2 route's behaviour (PLAN §12.2) before altering a field.
 - **Casting ids to text breaks ORDER BY id.** Postgres resolves `ORDER BY id` to the output column, so `SELECT id::text … ORDER BY id` sorts as text (1, 10, 11, 2). Qualify it (`ORDER BY c.id`).
 - **`messages` holds personal data** (names, emails). Mongo exports go in the gitignored `mongo-export/` or the scratchpad, never into the repo; never print message rows into docs.
 - **Message rate limit** (`helper.RateLimiter`, used by `MessageService`) is in memory (3 per IP per hour) keyed on `CF-Connecting-IP`; only valid messages count; it resets on restart.
