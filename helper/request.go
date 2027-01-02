@@ -20,3 +20,16 @@ func IntParam(c *gin.Context, name string, def, min, max int) (int, bool) {
 	}
 	return n, true
 }
+
+// BoolParam reads an optional true/false query parameter, false when absent. On a bad value it has
+// already answered 400 and returns false as its second result.
+func BoolParam(c *gin.Context, name string) (value, ok bool) {
+	switch c.Query(name) {
+	case "", "false":
+		return false, true
+	case "true":
+		return true, true
+	}
+	Error(c, 400, name+" must be true or false")
+	return false, false
+}
