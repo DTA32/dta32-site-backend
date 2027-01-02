@@ -93,7 +93,7 @@ Public GETs, cached 60 s, active rows only. Hide one with SQL: `UPDATE movies SE
 
 | Endpoint | `data` |
 |---|---|
-| `GET /v3/books?shelf=` | `[{id, title, author, cover, shelf, rating, review, url}]`: currently reading, then read, latest first. `shelf` picks one of `currently-reading`, `read`, `to-read`; want-to-read books only come when asked for |
+| `GET /v3/books?shelf=` | `[{id, title, author, cover, shelf, rating, review, url}]`: currently reading, then read, then want to read, latest first. `shelf` picks one of `currently-reading`, `read`, `to-read` |
 | `GET /v3/movies?page=1&limit=20` | `[{id, title, year, poster, watched_on, rating, review, has_spoilers, rewatch, url}]`: latest watched first, films without a date last; `limit` max 50 |
 | `GET /v3/vinyls` | `{total, items: [{id, title, artist, year, cover, url}]}`: latest added first |
 | `GET /v3/photos?page=1&limit=20` | `[{id, image, caption, taken_on}]`: by `position`, then newest; `limit` max 50 |
