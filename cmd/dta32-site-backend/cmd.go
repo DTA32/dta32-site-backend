@@ -136,11 +136,11 @@ func importTweets(ctx context.Context, path string, dry bool) error {
 	}
 	var tweets []model.SyncedArticle
 	for _, t := range archived {
-		if a, ok := client.TweetArticle(service.TwitterUser, t.ID, t.Text, t.Date); ok {
+		if a, ok := client.TweetArticle(service.TwitterUser, t.ID, t.Text, t.Image, t.Date); ok {
 			tweets = append(tweets, a)
 		}
 	}
-	fmt.Printf("tweets: %d with text, without replies and retweets\n", len(tweets))
+	fmt.Printf("tweets: %d, without replies and retweets\n", len(tweets))
 	if dry {
 		return nil
 	}

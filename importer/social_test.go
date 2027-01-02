@@ -33,14 +33,14 @@ func TestReadLetterboxd(t *testing.T) {
 
 func TestReadTweets(t *testing.T) {
 	p := write(t, t.TempDir(), "tweets.js", `window.YTD.tweets.part0 = [
-{"tweet":{"id_str":"1","full_text":"look https://t.co/a https://t.co/b","created_at":"Wed Oct 10 20:19:24 +0000 2018","entities":{"urls":[{"url":"https://t.co/a","expanded_url":"https://dta32.my.id"}],"media":[{"url":"https://t.co/b","expanded_url":"https://twitter.com/x/status/1/photo/1"}]}}},
+{"tweet":{"id_str":"1","full_text":"look https://t.co/a https://t.co/b","created_at":"Wed Oct 10 20:19:24 +0000 2018","entities":{"urls":[{"url":"https://t.co/a","expanded_url":"https://dta32.my.id"}],"media":[{"url":"https://t.co/b","expanded_url":"https://twitter.com/x/status/1/photo/1","media_url_https":"https://pbs.twimg.com/media/a.jpg"}]}}},
 {"tweet":{"id_str":"2","full_text":"RT @someone: hi","created_at":"Wed Oct 10 20:19:24 +0000 2018"}},
 {"tweet":{"id_str":"3","full_text":"@someone hi","in_reply_to_status_id_str":"9","created_at":"Wed Oct 10 20:19:24 +0000 2018"}}]`)
 	tweets, err := ReadTweets(p)
 	if err != nil || len(tweets) != 1 {
 		t.Fatalf("%d tweets, %v", len(tweets), err)
 	}
-	if tw := tweets[0]; tw.ID != "1" || tw.Text != "look https://dta32.my.id " || tw.Date.Year() != 2018 {
+	if tw := tweets[0]; tw.ID != "1" || tw.Text != "look https://dta32.my.id " || tw.Date.Year() != 2018 || tw.Image != "https://pbs.twimg.com/media/a.jpg" {
 		t.Errorf("got %+v", tw)
 	}
 }

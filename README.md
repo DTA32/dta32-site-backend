@@ -76,7 +76,7 @@ Tables `blog_articles` and `blog_categories`. GETs are public (CORS `*`) and cac
 
 `source` is `site`, `medium`, `devto` or `twitter`. Medium and DEV posts have a page here like the site's own, with `content` as markdown and `source_url` pointing at the original.
 
-Tweets have no page, so the list leaves them out unless asked: `?source=site,medium,devto,twitter`. They come with `slug: null`, an empty `title` and the whole text in `description`; link them to `source_url`.
+Tweets have no page, so the list leaves them out unless asked: `?source=site,medium,devto,twitter`. They come with `slug: null`, an empty `title` and the whole text in `description`, and their first photo (or a video's preview frame) in `image`. A tweet has text, an image or both, so either can be `""`. Link them to `source_url`.
 
 Articles are written with SQL:
 
@@ -128,6 +128,8 @@ Books and vinyls that disappear from their platform are soft-deleted: `removed_a
 Covers and posters are copied to the `dta32` R2 bucket under `covers/` and served from `static.dta32.my.id`. If a copy fails, the row is saved without it and the next sync tries again. Images inside posts still load from Medium and DEV.
 
 A quote tweet gets the quoted text on a new line, like old hand-written retweets: `can confirm`, then `RT @someone: …`. Imported archive tweets keep a link to the quoted tweet instead, because the archive doesn't have its text.
+
+`import tweets` also fills in the image of a tweet already stored without one.
 
 **X cookies:** log in to x.com with the spare account, then copy `auth_token` and `ct0` from the browser's dev tools (Application → Cookies). Logging that session out ends them; `sync` then fails for `twitter`.
 

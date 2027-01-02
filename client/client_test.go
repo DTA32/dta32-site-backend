@@ -123,12 +123,29 @@ func TestDiscogsVinyls(t *testing.T) {
 }
 
 func TestTweetArticle(t *testing.T) {
-	a, ok := TweetArticle("mraditya32", "1", "a &amp; b https://dta32.my.id https://pbs.twimg.com/media/x.jpg", time.Now())
-	if !ok || a.Content != "a & b https://dta32.my.id" || a.Slug != "" || a.URL != "https://x.com/mraditya32/status/1" {
+	a, ok := TweetArticle("mraditya32", "1", "a &amp; b https://dta32.my.id https://pbs.twimg.com/media/x.jpg", "https://pbs.twimg.com/media/x.jpg", time.Now())
+	if !ok || a.ImageSource != "https://pbs.twimg.com/media/x.jpg" || a.Content != "a & b https://dta32.my.id" || a.Slug != "" || a.URL != "https://x.com/mraditya32/status/1" {
 		t.Errorf("got %+v", a)
 	}
-	if _, ok := TweetArticle("u", "2", "https://pbs.twimg.com/media/x.jpg", time.Now()); ok {
-		t.Error("kept a tweet with no words")
+	if a, ok := TweetArticle("u", "2", "https://pbs.twimg.com/media/x.jpg", "https://pbs.twimg.com/media/x.jpg", time.Now()); !ok || a.Content != "" {
+		t.Errorf("photo only: %v %+v", ok, a)
+	}
+	if _, ok := TweetArticle("u", "3", " ", "", time.Now()); ok {
+		t.Error("kept an empty tweet")
+	}
+}
+
+func TestTweetImage(t *testing.T) {
+	photo, video, gif := twitterscraper.Photo{URL: "p1"}, twitterscraper.Video{Preview: "v"}, twitterscraper.GIF{Preview: "g"}
+	for want, tw := range map[string]*twitterscraper.Tweet{
+		"p1": {Photos: []twitterscraper.Photo{photo, {URL: "p2"}}, Videos: []twitterscraper.Video{video}},
+		"v":  {Videos: []twitterscraper.Video{video}},
+		"g":  {GIFs: []twitterscraper.GIF{gif}},
+		"":   {},
+	} {
+		if got := tweetImage(tw); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
 	}
 }
 
@@ -149,7 +166,7 @@ func TestWithQuote(t *testing.T) {
 			t.Errorf("%s: got %q, want %q", c.name, c.got, c.want)
 		}
 	}
-	if a, _ := TweetArticle("u", "1", quote("can confirm", q), time.Now()); a.Content != "can confirm\nRT @someone: a & b\nline two" {
+	if a, _ := TweetArticle("u", "1", quote("can confirm", q), "", time.Now()); a.Content != "can confirm\nRT @someone: a & b\nline two" {
 		t.Errorf("article: %q", a.Content)
 	}
 }

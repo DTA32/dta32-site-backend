@@ -137,18 +137,35 @@ func (s *SyncService) syncArticles(ctx context.Context, source string, fetch fun
 	return len(articles), s.saveArticles(ctx, articles, stored)
 }
 
-// ImportTweets stores tweets from an X archive and returns how many were new. Ones the sync already
-// has are left alone: its version has the text of quoted tweets, which the archive lacks.
+// ImportTweets stores tweets from an X archive and returns how many were new. Ones already stored
+// keep their text, because the sync's version has the text of quoted tweets and the archive lacks
+// it; they only get their image when it is missing.
 func (s *SyncService) ImportTweets(ctx context.Context, tweets []model.SyncedArticle) (int, error) {
 	stored, err := s.blog.Images(ctx, model.SourceTwitter)
 	if err != nil {
 		return 0, err
 	}
-	tweets = slices.DeleteFunc(tweets, func(t model.SyncedArticle) bool {
-		_, has := stored[t.ExternalID]
-		return has
-	})
-	return len(tweets), s.saveArticles(ctx, tweets, nil)
+	var added []model.SyncedArticle
+	for _, t := range tweets {
+		old, has := stored[t.ExternalID]
+		if !has {
+			added = append(added, t)
+			continue
+		}
+		if old.URL != "" || t.ImageSource == "" {
+			continue
+		}
+		if img := s.articleImage(ctx, t, old); img.URL != "" {
+			if err := s.blog.SetImage(ctx, t.Source, t.ExternalID, img); err != nil {
+				return 0, err
+			}
+		}
+	}
+	return len(added), s.saveArticles(ctx, added, nil)
+}
+
+func (s *SyncService) articleImage(ctx context.Context, a model.SyncedArticle, stored repository.StoredImage) repository.StoredImage {
+	return s.images.Keep(ctx, "blog", a.Source+"-"+a.ExternalID, a.ImageSource, stored)
 }
 
 // saveArticles stores articles oldest first, so that ids break ties between posts of one day.
@@ -156,7 +173,7 @@ func (s *SyncService) saveArticles(ctx context.Context, articles []model.SyncedA
 	slices.SortStableFunc(articles, func(a, b model.SyncedArticle) int { return a.Date.Compare(b.Date) })
 	for _, a := range articles {
 		a.Date = a.Date.In(jakarta) // date_created is a day; use the one Radit posted on
-		img := s.images.Keep(ctx, "blog", a.Source+"-"+a.ExternalID, a.ImageSource, stored[a.ExternalID])
+		img := s.articleImage(ctx, a, stored[a.ExternalID])
 		if err := s.blog.Save(ctx, a, img); err != nil {
 			return fmt.Errorf("save %s: %w", a.URL, err)
 		}

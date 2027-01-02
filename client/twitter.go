@@ -44,7 +44,7 @@ func Tweets(ctx context.Context, user, authToken, csrf string, n int) ([]model.S
 			if t.IsReply || t.IsRetweet || !strings.EqualFold(t.Username, user) {
 				continue
 			}
-			if a, ok := TweetArticle(user, t.ID, withQuote(t), t.TimeParsed); ok {
+			if a, ok := TweetArticle(user, t.ID, withQuote(t), tweetImage(t), t.TimeParsed); ok {
 				found[t.ID] = a
 			}
 		}
@@ -98,16 +98,30 @@ func withQuote(t *twitterscraper.Tweet) string {
 	return strings.TrimSpace(own + "\nRT @" + q.Username + ": " + quoted)
 }
 
-// TweetArticle makes a blog row from a tweet whose links are already expanded. It reports false
-// for a tweet with no words, only media.
-func TweetArticle(user, id, text string, date time.Time) (model.SyncedArticle, bool) {
+// tweetImage is the tweet's first photo, or else the preview frame of its video or GIF.
+func tweetImage(t *twitterscraper.Tweet) string {
+	switch {
+	case len(t.Photos) > 0:
+		return t.Photos[0].URL
+	case len(t.Videos) > 0:
+		return t.Videos[0].Preview
+	case len(t.GIFs) > 0:
+		return t.GIFs[0].Preview
+	}
+	return ""
+}
+
+// TweetArticle makes a blog row from a tweet whose links are already expanded. image is "" for a
+// tweet without media. It reports false when there is nothing to show, neither words nor image.
+func TweetArticle(user, id, text, image string, date time.Time) (model.SyncedArticle, bool) {
 	text = strings.TrimSpace(html.UnescapeString(attachedMedia.ReplaceAllString(text, "")))
 	return model.SyncedArticle{
-		Source:     model.SourceTwitter,
-		ExternalID: id,
-		Category:   "Twitter",
-		Content:    text,
-		URL:        "https://x.com/" + user + "/status/" + id,
-		Date:       date,
-	}, text != ""
+		Source:      model.SourceTwitter,
+		ExternalID:  id,
+		Category:    "Twitter",
+		Content:     text,
+		URL:         "https://x.com/" + user + "/status/" + id,
+		ImageSource: image,
+		Date:        date,
+	}, text != "" || image != ""
 }

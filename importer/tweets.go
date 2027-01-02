@@ -13,12 +13,15 @@ import (
 type ArchivedTweet struct {
 	ID   string
 	Text string
-	Date time.Time
+	// Image is the first photo, or the preview frame of a video or GIF; "" without media.
+	Image string
+	Date  time.Time
 }
 
 type archiveURL struct {
 	URL      string `json:"url"`
 	Expanded string `json:"expanded_url"`
+	Image    string `json:"media_url_https"` // media only
 }
 
 // ReadTweets reads data/tweets.js from an X archive, leaving out replies and retweets. The file is
@@ -66,7 +69,11 @@ func ReadTweets(path string) ([]ArchivedTweet, error) {
 		for _, m := range t.Entities.Media {
 			text = strings.ReplaceAll(text, m.URL, "")
 		}
-		tweets = append(tweets, ArchivedTweet{ID: t.ID, Text: text, Date: date})
+		tweet := ArchivedTweet{ID: t.ID, Text: text, Date: date}
+		if len(t.Entities.Media) > 0 {
+			tweet.Image = t.Entities.Media[0].Image
+		}
+		tweets = append(tweets, tweet)
 	}
 	return tweets, nil
 }

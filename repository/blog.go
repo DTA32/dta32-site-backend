@@ -78,6 +78,14 @@ func (r *BlogRepository) Images(ctx context.Context, source string) (map[string]
 	return storedImages(ctx, r.db, `SELECT external_id, image, image_source FROM blog_articles WHERE source = $1`, source)
 }
 
+// SetImage gives an article already stored its image.
+func (r *BlogRepository) SetImage(ctx context.Context, source, externalID string, img StoredImage) error {
+	_, err := r.db.Exec(ctx, `
+		UPDATE blog_articles SET image = $3, image_source = $4 WHERE source = $1 AND external_id = $2`,
+		source, externalID, img.URL, img.Source)
+	return err
+}
+
 // Save adds a synced article or updates its text and image. Slug, category, date and active are
 // only set on insert: links must not break, and Radit may change the others by SQL.
 func (r *BlogRepository) Save(ctx context.Context, a model.SyncedArticle, img StoredImage) error {
