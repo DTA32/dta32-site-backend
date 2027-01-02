@@ -17,7 +17,8 @@ type BlogRepository struct{ db *pgxpool.Pool }
 func NewBlogRepository(db *pgxpool.Pool) *BlogRepository { return &BlogRepository{db: db} }
 
 // Articles lists active articles from q.Sources, newest first. Category matches
-// case-insensitively; "" = all.
+// case-insensitively; "" = all. q.MaxTweets counts tweets over the whole list, so pages don't
+// repeat or skip any.
 func (r *BlogRepository) Articles(ctx context.Context, q model.BlogQuery) ([]model.ArticlePreview, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT slug, image, category, title,
@@ -25,8 +26,13 @@ func (r *BlogRepository) Articles(ctx context.Context, q model.BlogQuery) ([]mod
 		       date_created, source, source_url
 		FROM blog_articles
 		WHERE active AND source = ANY($4) AND ($1 = '' OR lower(category) = lower($1))
+		  AND ($5 = 0 OR source <> 'twitter' OR id IN (
+			SELECT id FROM blog_articles
+			WHERE active AND source = 'twitter' AND ($1 = '' OR lower(category) = lower($1))
+			ORDER BY date_created DESC, id DESC
+			LIMIT $5))
 		ORDER BY date_created DESC, id DESC
-		LIMIT $2 OFFSET $3`, q.Category, q.Limit, (q.Page-1)*q.Limit, q.Sources)
+		LIMIT $2 OFFSET $3`, q.Category, q.Limit, (q.Page-1)*q.Limit, q.Sources, q.MaxTweets)
 	if err != nil {
 		return nil, err
 	}

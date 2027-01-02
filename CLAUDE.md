@@ -35,7 +35,7 @@ Read `~/code/dta32-site-backend-PLAN.md` first (kept outside the repo). Its deci
 - **Goodreads:** shelf RSS is gone (October 2026) and shelf pages need a login, so it reads the embed widget. It caches by `widget_id` and then ignores `shelf`, so send a new id each time and check the shelf in the header. The user id must be the bare number.
 - **Letterboxd:** only the RSS feed and film pages answer; every profile page is behind a Cloudflare challenge. Adding a review changes an entry's guid from `letterboxd-watch-N` to `letterboxd-review-N`, so `external_id` is just N.
 - **X:** without a login, UserTweets returns only highlights, an empty list for this account. Never print or commit the cookies. Never commit anything from an X archive.
-- **Tweets have `slug` NULL** (a CHECK ties it to `source = 'twitter'`) and are left out of `GET /v3/blog` unless `?source=` asks for them, because clients link articles by slug.
+- **Tweets have `slug` NULL** (a CHECK ties it to `source = 'twitter'`) so clients can't link them by slug. `GET /v3/blog` without `?source=` returns only the 3 latest.
 
 ## Conventions
 

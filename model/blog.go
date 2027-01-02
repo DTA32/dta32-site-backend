@@ -56,10 +56,11 @@ type ArticlePreview struct {
 
 // BlogQuery is GET /v3/blog's paging and filters.
 type BlogQuery struct {
-	Page     int
-	Limit    int
-	Category string   // "" = all; matched case-insensitively
-	Sources  []string // Source* values
+	Page      int
+	Limit     int
+	Category  string   // "" = all; matched case-insensitively
+	Sources   []string // Source* values
+	MaxTweets int      // only the latest this many tweets, over all pages; 0 = all
 }
 
 // SyncedArticle is a post or tweet fetched from another platform.

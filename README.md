@@ -76,7 +76,9 @@ Tables `blog_articles` and `blog_categories`. GETs are public (CORS `*`) and cac
 
 `source` is `site`, `medium`, `devto` or `twitter`. Medium and DEV posts have a page here like the site's own, with `content` as markdown and `source_url` pointing at the original.
 
-Tweets have no page, so the list leaves them out unless asked: `?source=site,medium,devto,twitter`. They come with `slug: null`, an empty `title` and the whole text in `description`, and their first photo (or a video's preview frame) in `image`. A tweet has text, an image or both, so either can be `""`. Link them to `source_url`.
+Without `source` the list has every source, but only the 3 latest tweets (3 in total, not per page), because there are far more tweets than articles. With `source` nothing is capped: `?source=twitter` pages through all tweets.
+
+Tweets have no page here. They come with `slug: null`, an empty `title` and the whole text in `description`, and their first photo (or a video's preview frame) in `image`. A tweet has text, an image or both, so either can be `""`. Link them to `source_url`.
 
 Articles are written with SQL:
 

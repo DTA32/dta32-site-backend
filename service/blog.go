@@ -13,15 +13,19 @@ type BlogService struct{ repo *repository.BlogRepository }
 
 func NewBlogService(repo *repository.BlogRepository) *BlogService { return &BlogService{repo: repo} }
 
-// defaultSources is GET /v3/blog without ?source=. Tweets are left out because they have no page
-// to link to; a client that can show them asks for them.
-var defaultSources = []string{model.SourceSite, model.SourceMedium, model.SourceDevto}
+// GET /v3/blog without ?source= has every source, but only the latest tweets: there are far more of
+// them than articles.
+var defaultSources = []string{model.SourceSite, model.SourceMedium, model.SourceDevto, model.SourceTwitter}
 
-// List returns article previews. sources is a comma-separated list of model.Source* values.
+const defaultTweets = 3
+
+// List returns article previews. sources is a comma-separated list of model.Source* values; tweets
+// are only capped when it is "".
 func (s *BlogService) List(ctx context.Context, q model.BlogQuery, sources string) ([]model.ArticlePreview, error) {
 	q.Category = strings.TrimSpace(q.Category)
-	q.Sources = defaultSources
+	q.Sources, q.MaxTweets = defaultSources, defaultTweets
 	if sources != "" {
+		q.MaxTweets = 0
 		q.Sources = strings.Split(sources, ",")
 		for _, src := range q.Sources {
 			switch src {
